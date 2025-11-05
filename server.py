@@ -1,8 +1,11 @@
 from flask import Flask, jsonify, request
 from http import HTTPStatus
+from flask_cors import CORS
 
 app = Flask(__name__)
-
+# CORS(app)
+CORS(app, origins=["http://localhost:5173", "https://miapp.com"])
+# CORS(app, resources={r"/api/*": {"origins": "http://localhost:5173"}})
 
 # http://127.0.0.1:5000/
 @app.route("/", methods=["GET"])
@@ -64,11 +67,19 @@ def add_student():
 
 
 # -------- Assignment #1 --------
+# products = [
+#   {"id": 1, "name": "Cake", "price": 25},
+#   {"id": 2, "name": "Ice-cream", "price": 5},
+#   {"id": 3, "name": "Cookie", "price": 3},
+#   {"id": 4, "name": "Chocolate", "price": 10},
+#   {"id": 5, "name": "Cookie monster", "price": 33.99},
+# ]
+
 products = [
-  {"id": 1, "name": "Cake", "price": 25},
-  {"id": 2, "name": "Ice-cream", "price": 5},
-  {"id": 3, "name": "Cookie", "price": 3},
-  {"id": 4, "name": "Chocolate", "price": 10}
+  {"id": 1, "title": "Cake", "price": 25, "category": "Electronics", "image": "https://picsum.photos/seed/1/300/300"},
+  {"id": 2, "title": "Ice-cream", "price": 5, "category": "Kitchen", "image": "https://picsum.photos/seed/2/300/300"},
+  {"id": 3, "title": "Cookie", "price": 3, "category": "Electronics", "image": "https://picsum.photos/seed/3/300/300"},
+  {"id": 4, "title": "Chocolate", "price": 10, "category": "Entertainment", "image": "https://picsum.photos/seed/4/300/300"}
 ]
 
 # GET /api/products endpoint that returns a list of products
@@ -83,9 +94,46 @@ def get_product_count():
   count = len(products)
   return count
 
+
 # -------- Assignment #2 --------
+# POST  /api/products 
+@app.route("/api/products", methods=["POST"])
+def create_product():
+  data = request.get_json()
+  data["id"] = len(products) + 1
+  products.append(data)
+  return jsonify({"message": "product added successfully"}), HTTPStatus.CREATED
+
+# GET /api/products/<int:id>
+# DELETE api/products/<int:id>
+
+# UPDATE /api/products/2
+@app.route("/api/products/<int:id>", methods=["PUT"])
+def update_product(id):
+  data = request.get_json()
+  for product in products:
+    if product["id"] == id:
+      product["name"] = data.get("name")
+      product["price"] = data.get("price")
+      return jsonify({"message": "Product updated successfully"}), HTTPStatus.OK
+  return jsonify({"message": "Product not found"}), HTTPStatus.NOT_FOUND
 
 
+# -------- Session #4 --------
+# Query parameters
+# A query parameter is added to the end of the URL to filter, sort or modify the response.
+# GET /api/products/search?name=xxxx
+@app.route("/api/products/search", methods=["GET"])
+def get_product_by_name():
+  keyword = request.args.get("name").lower()
+
+  matched = []
+  for product in products:
+    if keyword in product["name"].lower():
+      matched.append(product)
+    # if product["name"].lower() == keyword:
+
+  return jsonify({"results": matched}), HTTPStatus.OK
 
 # -------- Session #2 --------
 coupons = [
@@ -110,6 +158,7 @@ def create_coupon():
 
 
 # Path parameter
+# A path parameter is a dynamic segment of the URL to pinpoint a specific item or resource.
 # http://127.0.0.1:5000/greet/leo
 @app.route("/greet/<string:name>", methods=["GET"])
 def greet(name):
@@ -133,8 +182,8 @@ def delete_coupon(id):
   for index, coupon in enumerate(coupons):
     if coupon["_id"] == id:
       coupons.pop(index)
-      return jsonify({"message": "Coupon not found"}), HTTPStatus.NO_CONTENT # 204
-  return "testing"
+      return HTTPStatus.NO_CONTENT # 204
+  return jsonify({"message": "Coupon not found"})
 
 
 if __name__ == "__main__":
